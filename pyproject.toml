@@ -26,6 +26,9 @@ maintainers = [
 ]
 keywords = [
     "spiking neural networks",
+    "spiking-neural-networks",
+    "snn",
+    "neuromorphic",
     "model hub",
     "huggingface",
     "catalog",
@@ -70,8 +73,11 @@ nir = [
 spikeforge-hub = "spikeforge_hub.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/capsize-games/spikeforge-hub"
+Homepage = "https://spikeforge.net/"
+Documentation = "https://github.com/Capsize-Games/spikeforge-hub/blob/main/README.md"
 Repository = "https://github.com/capsize-games/spikeforge-hub"
+Changelog = "https://github.com/Capsize-Games/spikeforge-hub/blob/main/CHANGELOG.md"
+Community = "https://capsizegames.com/discord"
 
 [tool.setuptools]
 zip-safe = false

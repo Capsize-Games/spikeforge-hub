@@ -7,7 +7,7 @@
   "languages": ["python"],
   "framework": null,
   "databases": [],
-  "runtimes": {"python": ">=3.10"},
+  "runtimes": {"python": ">=3.11"},
   "entrypoints": {
     "python": "spikeforge_hub",
     "cli": "spikeforge_hub/cli.py"
