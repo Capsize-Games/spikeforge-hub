@@ -2,16 +2,28 @@
 
 [![CI](https://github.com/capsize-games/spikeforge-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/capsize-games/spikeforge-hub/actions/workflows/ci.yml)
 [![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://capsizegames.com/discord)
-[![Status: pre-1.0](https://img.shields.io/badge/status-pre--1.0-orange.svg)](https://github.com/capsize-games/spikeforge)
+[![Status: pre-1.0](https://img.shields.io/badge/status-pre--1.0-orange.svg)](https://github.com/Capsize-Games/spikeforge-hub)
 [![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
 [![Python 3.11–3.13](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776AB.svg)](https://www.python.org/downloads/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/capsize-games/spikeforge/blob/main/CONTRIBUTING.md)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Capsize-Games/spikeforge-hub/blob/main/CONTRIBUTING.md)
 
-Curated spiking-neural-network model hub for
+Curated spiking-neural-network (SNN) model hub for
 [spikeforge](https://github.com/capsize-games/spikeforge): the offline catalog
 plus the cache, download, verification, and import funnel that turns a hub
 entry into a loaded `spikeforge` model.
+
+## Features
+
+- **Curated offline catalog** — a reviewed allow-list of SNN models that
+  loads with no network access.
+- **Hugging Face search** — live search alongside the curated catalog
+  (isolated so the offline catalog works without it).
+- **Cache + verified downloads** — on-disk cache with download verification.
+- **Inspect/compat/promote funnel** — `inspect` describes an artifact,
+  `compat` gates it against a topology, `import` promotes it into a loaded
+  `spikeforge` model. Every CLI command prints JSON, so `import` doubles as
+  a CI gate.
 
 `spikeforge-hub` owns the `spikeforge_hub` import root:
 
@@ -30,12 +42,19 @@ entry into a loaded `spikeforge` model.
 pip install spikeforge-hub
 ```
 
-`spikeforge-hub` is pre-1.0. The canonical release publisher is the
+`spikeforge-hub` is pre-1.0 and needs Python 3.11–3.13 (matching
+`requires-python >=3.11` in `pyproject.toml`). The canonical release
+publisher is the
 [`spikeforge` monorepo](https://github.com/Capsize-Games/spikeforge):
 PyPI `spikeforge-hub` builds from `packages/spikeforge-hub` there, and the
 supported dependency matrix is recorded in [`docs/RELEASE.md`](docs/RELEASE.md)
-(canonical authority: `compatibility.json` in the monorepo). This repository
-is a source mirror of that path at `0.1.0`; install the matrix core first:
+(canonical authority: `compatibility.json` in the monorepo). See
+[`docs/RELEASE.md`](docs/RELEASE.md) for the full ownership and release
+policy.
+
+This repository is a source mirror of that path, intentionally frozen at
+`0.1.0` while the monorepo-published distribution has moved on — install the
+matrix core first:
 
 ```bash
 pip install "spikeforge~=0.6.3"
@@ -48,7 +67,74 @@ If the PyPI window is paused, fall back to the monorepo source for core:
 pip install "git+https://github.com/capsize-games/spikeforge.git@main#subdirectory=packages/spikeforge"
 ```
 
-## Development
+### Release policy
+
+This mirror has no release workflow and publishes nothing itself — no PyPI
+artifacts, no GitHub releases. Install released versions from PyPI
+`spikeforge-hub` (built from the monorepo) or from source here. The empty
+Releases tab on this repository is intentional, not abandonment.
+
+## Usage
+
+List the curated catalog (works offline):
+
+```bash
+spikeforge-hub list
+```
+
+Abbreviated — full entry cards also carry availability and cache state:
+
+```json
+{
+  "entries": [
+    {
+      "id": "nir/fc_small",
+      "name": "Small FC LIF (fc_small)",
+      "framework": "nir",
+      "kind": "nir_graph",
+      "source": "bundled",
+      "license": "BSD-3-Clause"
+    }
+  ],
+  "issues": []
+}
+```
+
+Search it, inspect an artifact, and import a compatible model:
+
+```bash
+spikeforge-hub search fc_small --limit 5
+spikeforge-hub inspect nir/fc_small
+spikeforge-hub import nir/fc_small --topology fc_small
+```
+
+Every command prints JSON. `import` exits non-zero when the verdict is
+`incompatible`, but still prints the named mismatches.
+
+The same funnel from Python:
+
+```python
+from spikeforge_hub.import_model import import_model
+
+report = import_model(entry_id="nir/fc_small", topology="fc_small")
+print(report["verdict"])  # {"verdict": "exact", ...} on success
+```
+
+## Community and support
+
+- Chat: [Discord](https://capsizegames.com/discord).
+- Bugs, feature requests, and catalog proposals: use the
+  [issue templates](.github/ISSUE_TEMPLATE/) — there is a dedicated
+  catalog-entry form spelling out the verification CURATION.md requires.
+- Security reports: see [SECURITY.md](SECURITY.md) (private, not public
+  issues).
+
+## Contributing
+
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the curation policy in
+[`spikeforge_hub/CURATION.md`](spikeforge_hub/CURATION.md) — the natural
+first contribution here is catalog curation. Good first issues are labelled
+`good first issue` / `help wanted`.
 
 ```bash
 pip install "git+https://github.com/capsize-games/spikeforge.git@main#subdirectory=packages/spikeforge"
@@ -57,9 +143,13 @@ ruff check .
 pytest
 ```
 
+Changes to the release-relevant files are guarded by
+`tests/test_release_policy.py` (core pin, Python floor, CI matrix).
+
 ## License
 
 BSD-3-Clause. See [`LICENSE`](LICENSE). `spikeforge-hub` is an extracted
 component of the `spikeforge` toolkit rather than an independent research
 artifact, so it has no `CITATION.cff` of its own — to cite the project, use
 the [`spikeforge` repository](https://github.com/capsize-games/spikeforge).
+See [CHANGELOG.md](CHANGELOG.md) for notable changes.
