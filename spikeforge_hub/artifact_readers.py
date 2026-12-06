@@ -137,7 +137,13 @@ def inspect_dir(path: str) -> ArtifactReport:
     """Describe a directory snapshot by listing its files by name and size."""
     files = _dir_files(path)
     if not files:
-        raise HubArtifactError(path, "directory snapshot is empty")
+        raise HubArtifactError(
+            path,
+            "directory snapshot is empty (the 'hf_repo' snapshot holds "
+            "no files yet per CURATION.md 'Adding a remote entry'; "
+            "re-download the entry so the snapshot is populated before "
+            "inspecting)",
+        )
     keys = tuple({"key": name, "shape": [int(size)]} for name, size in files)
     note = "directory snapshot; per-file structure is not decoded"
     return ArtifactReport(FRAMEWORK_WEIGHTS, path, (), keys, (), (note,))
@@ -152,4 +158,11 @@ def inspect_file(path: str) -> ArtifactReport:
         return inspect_torch(path)
     if suffix in WEIGHT_SUFFIXES:
         return inspect_weights(path)
-    raise HubArtifactError(path, f"unrecognized artifact extension {suffix!r}")
+    raise HubArtifactError(
+        path,
+        f"unrecognized artifact extension {suffix!r} (inspect reads "
+        "'.json' NIR graphs, '.pt'/'.pth'/'.ckpt' torch checkpoints, "
+        "and '.bin'/'.safetensors'/'.npz'/'.h5'/'.hdf5' framework "
+        "weights; rename the artifact to a supported suffix or "
+        "re-download the catalog entry's verified bytes)",
+    )

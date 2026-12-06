@@ -96,6 +96,18 @@ def test_framework_weights_has_no_mapping(tmp_path: Path) -> None:
     assert verdict.notes
 
 
+def test_incompatible_verdicts_name_the_funnel_fix(tmp_path: Path) -> None:
+    """Compat rejections cite CURATION.md and the import funnel (issue #11)."""
+    verdict = _verdict(_graph_file(tmp_path, perturb=True))
+    assert verdict.verdict == compat.INCOMPATIBLE
+    assert any("CURATION.md" in note for note in verdict.notes)
+    opaque = tmp_path / "blob.bin"
+    opaque.write_bytes(b"xx")
+    framed = _verdict(str(opaque))
+    assert framed.verdict == compat.INCOMPATIBLE
+    assert any("CURATION.md" in note for note in framed.notes)
+
+
 def test_verdict_is_json_serialisable(tmp_path: Path) -> None:
     """The verdict survives ``json.dumps`` for the WebSocket payload."""
     assert isinstance(

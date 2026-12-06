@@ -82,42 +82,59 @@ List the curated catalog (works offline):
 spikeforge-hub list
 ```
 
-Abbreviated — full entry cards also carry availability and cache state:
+Trimmed real output (dev install, `spikeforge` core 0.5.0 — 10 entries,
+no validation issues; full cards also carry availability and cache state):
 
 ```json
 {
   "entries": [
-    {
-      "id": "nir/fc_small",
-      "name": "Small FC LIF (fc_small)",
-      "framework": "nir",
-      "kind": "nir_graph",
-      "source": "bundled",
-      "license": "BSD-3-Clause"
-    }
+    {"id": "nir/fc_legacy", "name": "Legacy FC LIF (fc_legacy)"},
+    {"id": "nir/fc_small", "name": "Small FC LIF (fc_small)"},
+    {"id": "nir/conv_net", "name": "Convolutional LIF (conv_net)"}
   ],
   "issues": []
 }
 ```
 
-Search it, inspect an artifact, and import a compatible model:
+Filter it, search it, inspect an artifact, and import a compatible model:
 
 ```bash
-spikeforge-hub search fc_small --limit 5
+spikeforge-hub list --framework nir
+spikeforge-hub search fc_small --limit 3
 spikeforge-hub inspect nir/fc_small
 spikeforge-hub import nir/fc_small --topology fc_small
 ```
 
+Real `inspect` summary for `nir/fc_small` (a bundled NIR graph rendered
+from the shipped preset):
+
+```json
+{"kind": "nir_graph", "nodes": 13, "edges": 14,
+ "notes": ["NIR graph with 13 nodes and 14 edges"]}
+```
+
+Real `import` verdict (same core): `exact` on topology `fc_small`,
+`promoted: true`, weights `loaded 4 tensors`, drift check
+`within_tolerance: true`.
+
 Every command prints JSON. `import` exits non-zero when the verdict is
 `incompatible`, but still prints the named mismatches.
 
-The same funnel from Python:
+The same funnel from Python (top-level API, no submodule import needed):
 
 ```python
-from spikeforge_hub.import_model import import_model
+import spikeforge_hub
 
-report = import_model(entry_id="nir/fc_small", topology="fc_small")
-print(report["verdict"])  # {"verdict": "exact", ...} on success
+cards = spikeforge_hub.catalog()          # 10 entry cards, offline
+print(len(cards), cards[1]["id"])         # 10 nir/fc_small
+
+report = spikeforge_hub.inspect("nir/fc_small")
+print(report["kind"], len(report["nodes"]))  # nir_graph 13
+
+result = spikeforge_hub.import_model(
+    "nir/fc_small", topology="fc_small", promote=False
+)
+print(result["verdict"]["verdict"])  # exact
 ```
 
 ## Community and support

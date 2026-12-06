@@ -104,6 +104,26 @@ def test_inspect_malformed_json_raises(tmp_path: Path) -> None:
         inspect_artifact(str(path))
 
 
+def test_inspect_failures_cite_the_curation_fix(tmp_path: Path) -> None:
+    """Inspect-path rejections name the rule and the fix (issue #11)."""
+    with pytest.raises(HubArtifactError) as ctx:
+        inspect_artifact(str(tmp_path / "absent.pt"))
+    assert "CURATION.md" in str(ctx.value)
+
+    path = tmp_path / "model.xyz"
+    path.write_bytes(b"x")
+    with pytest.raises(HubArtifactError) as ctx:
+        inspect_artifact(str(path))
+    assert ".xyz" in str(ctx.value)
+    assert "inspect reads" in str(ctx.value)
+
+    snapshot = tmp_path / "empty-repo"
+    snapshot.mkdir()
+    with pytest.raises(HubArtifactError) as ctx:
+        inspect_artifact(str(snapshot))
+    assert "CURATION.md" in str(ctx.value)
+
+
 def test_inspect_unrecognized_extension_raises(tmp_path: Path) -> None:
     """An unknown extension is rejected by name."""
     path = tmp_path / "model.xyz"
@@ -142,7 +162,22 @@ def test_resolve_path_requires_a_download(
             "notes": "unit-test entry",
         }
     )
-    with pytest.raises(HubArtifactError):
+    with pytest.raises(HubArtifactError, match="CURATION.md"):
+        resolve_path(entry)
+
+
+def test_bundled_entry_without_topology_names_curation_rule() -> None:
+    """A bundled entry with no topology cites CURATION.md (issue #11)."""
+    entry = HubEntry.from_dict({
+        "id": "nir/broken",
+        "name": "Broken bundled",
+        "framework": "nir",
+        "kind": "nir_graph",
+        "source": "bundled",
+        "license": "BSD-3-Clause",
+        "notes": "unit-test entry",
+    })
+    with pytest.raises(HubArtifactError, match="CURATION.md"):
         resolve_path(entry)
 
 
