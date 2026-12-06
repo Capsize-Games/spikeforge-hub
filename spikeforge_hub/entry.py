@@ -109,7 +109,12 @@ def _check_required(data: Mapping[str, Any]) -> None:
     missing = [key for key in _REQUIRED if not _text(data.get(key))]
     if missing:
         raise HubCatalogError(
-            _label(data), f"missing required fields: {', '.join(missing)}"
+            _label(data),
+            f"missing required fields: {', '.join(missing)} "
+            "(CURATION.md 'Adding a bundled entry'/'Adding a remote "
+            "entry': every entry must declare id, name, framework, "
+            "kind, source, license and notes; add the named "
+            "field(s) with non-empty text)",
         )
 
 
@@ -118,10 +123,19 @@ def _check_id(data: Mapping[str, Any]) -> None:
     entry_id = str(data.get("id", ""))
     if not _ID.match(entry_id):
         raise HubCatalogError(
-            _label(data), "id must match [A-Za-z0-9][A-Za-z0-9._/-]*"
+            _label(data),
+            f"id {entry_id!r} must match [A-Za-z0-9][A-Za-z0-9._/-]* "
+            "(CURATION.md 'Adding a remote entry': use the exact, "
+            "resolvable locator as the entry id, kept to letters, "
+            "digits, '.', '_', '/' and '-')",
         )
     if ".." in entry_id:
-        raise HubCatalogError(_label(data), "id must not contain '..'")
+        raise HubCatalogError(
+            _label(data),
+            "id must not contain '..' (CURATION.md 'Adding a remote "
+            "entry': ids map to cache directories, so parent-dir "
+            "segments are refused; remove the '..' segment)",
+        )
 
 
 def _check_allowed(data: Mapping[str, Any]) -> None:
@@ -136,7 +150,9 @@ def _check_allowed(data: Mapping[str, Any]) -> None:
             raise HubCatalogError(
                 _label(data),
                 f"unknown {key} {value!r}; expected one of "
-                f"{', '.join(allowed)}",
+                f"{', '.join(allowed)} (CURATION.md 'Adding a "
+                "bundled entry'/'Adding a remote entry': set the "
+                f"named field to one of the listed values)",
             )
 
 
@@ -157,7 +173,12 @@ def _check_license(data: Mapping[str, Any]) -> None:
     raise HubCatalogError(
         _label(data),
         f"license {value!r} is not a concrete SPDX-style id or the "
-        f"{UNVERIFIED_CANDIDATE!r} marker",
+        f"{UNVERIFIED_CANDIDATE!r} marker (CURATION.md 'Adding a remote "
+        "entry': read the upstream license and put its concrete id in "
+        "'license', e.g. 'Apache-2.0', 'BSD-3-Clause' or 'MIT'; "
+        "free-text such as 'see upstream', 'unknown' or 'TBD' is "
+        "rejected; use the 'unverified-candidate' marker while the "
+        "source is still unverified)",
     )
 
 
@@ -165,10 +186,18 @@ def _check_source(data: Mapping[str, Any]) -> None:
     """Reject a source whose required locator field is missing."""
     source = data.get("source")
     if source == "url" and not _text(data.get("url")):
-        raise HubCatalogError(_label(data), "source 'url' needs a 'url'")
+        raise HubCatalogError(
+            _label(data),
+            "source 'url' needs a 'url' (CURATION.md 'Adding a remote "
+            "entry': point at the real downloadable artifact with its "
+            "full 'url')",
+        )
     if source == "hf_repo" and not _text(data.get("hf_repo")):
         raise HubCatalogError(
-            _label(data), "source 'hf_repo' needs an 'hf_repo'"
+            _label(data),
+            "source 'hf_repo' needs an 'hf_repo' (CURATION.md 'Adding a "
+            "remote entry': use the exact, resolvable 'org/repo' id; "
+            "do not invent a namespace)",
         )
     _check_optional(data)
 
@@ -177,11 +206,20 @@ def _check_optional(data: Mapping[str, Any]) -> None:
     """Reject malformed optional checksum and size fields."""
     size = data.get("size_bytes")
     if size is not None and not isinstance(size, int):
-        raise HubCatalogError(_label(data), "size_bytes must be an integer")
+        raise HubCatalogError(
+            _label(data),
+            f"size_bytes {size!r} must be an integer "
+            "(CURATION.md 'Adding a remote entry': publish 'size_bytes' "
+            "as a byte count when known, or omit it)",
+        )
     sha = data.get("sha256")
     if sha is not None and not _text(sha):
         raise HubCatalogError(
-            _label(data), "sha256 must be a non-empty string or null"
+            _label(data),
+            "sha256 must be a non-empty string or null (CURATION.md "
+            "'Adding a remote entry': prefer publishing the artifact's "
+            "'sha256' hex digest where one is available; omit it when "
+            "the source publishes no checksum)",
         )
 
 

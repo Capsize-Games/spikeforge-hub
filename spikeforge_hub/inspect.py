@@ -57,7 +57,13 @@ def _cached_artifact(entry: HubEntry) -> Optional[str]:
 def _materialize(entry: HubEntry) -> str:
     """Render a bundled entry's preset to its NIR graph in the cache."""
     if not entry.topology:
-        raise HubArtifactError(entry.id, "bundled entry declares no topology")
+        raise HubArtifactError(
+            entry.id,
+            "bundled entry declares no topology (CURATION.md 'Adding a "
+            "bundled entry': set 'topology' to the shipped preset the "
+            "graph is rendered from and 'input_shape' to its expected "
+            "input)",
+        )
     from spikeforge.nir_bridge import save_graph, to_nir
     from spikeforge.topology.registry import build_topology
 
@@ -83,7 +89,13 @@ def resolve_path(entry: HubEntry) -> str:
         return _materialize(entry)
     found = _cached_artifact(entry)
     if found is None:
-        raise HubArtifactError(entry.id, "no cached artifact; download first")
+        raise HubArtifactError(
+            entry.id,
+            "no cached artifact; download first (run "
+            f"'spikeforge-hub download {entry.id}' to fetch and verify "
+            "the 'url'/'hf_repo' bytes per CURATION.md 'Adding a remote "
+            "entry' before inspecting)",
+        )
     return found
 
 
@@ -92,5 +104,10 @@ def inspect_artifact(path: str) -> ArtifactReport:
     if os.path.isdir(path):
         return inspect_dir(path)
     if not os.path.exists(path):
-        raise HubArtifactError(path, "artifact not found")
+        raise HubArtifactError(
+            path,
+            "artifact not found (check the 'url'/'hf_repo' locator the "
+            "catalog entry was verified against per CURATION.md 'Adding "
+            "a remote entry', then re-download the entry)",
+        )
     return inspect_file(path)

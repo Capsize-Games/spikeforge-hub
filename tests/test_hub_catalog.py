@@ -125,7 +125,9 @@ def test_non_object_entry_is_reported(tmp_path: Path) -> None:
     path.write_text(json.dumps(payload), encoding="utf-8")
     found, problems = load_catalog(path)
     assert found == []
-    assert problems == ["entry #0: not a JSON object"]
+    assert len(problems) == 1
+    assert problems[0].startswith("entry #0: not a JSON object")
+    assert "CURATION.md" in problems[0]
 
 
 def test_unknown_framework_is_named_in_the_error() -> None:
@@ -133,6 +135,96 @@ def test_unknown_framework_is_named_in_the_error() -> None:
     with pytest.raises(HubCatalogError) as ctx:
         HubEntry.from_dict(_valid_entry(framework="pytorch"))
     assert "framework" in str(ctx.value)
+    assert "CURATION.md" in str(ctx.value)
+
+
+def test_bad_causes_name_curation_rule_and_fix() -> None:
+    """Every contributor-hit rejection cites CURATION.md plus the fix."""
+    cases = [
+        ({"license": None}, "missing required fields"),
+        ({"id": "bad id!"}, "must match"),
+        ({"id": "a/../b"}, "must not contain '..'"),
+        ({"framework": "pytorch"}, "unknown framework"),
+        ({"kind": "nope"}, "unknown kind"),
+        ({"source": "nope"}, "unknown source"),
+        ({"license": "see upstream"}, "license"),
+        ({"source": "url", "url": None}, "needs a 'url'"),
+        ({"source": "hf_repo", "hf_repo": None}, "needs an 'hf_repo'"),
+        ({"size_bytes": "big"}, "size_bytes"),
+        ({"sha256": "   "}, "sha256"),
+    ]
+    for overrides, fragment in cases:
+        data = _valid_entry()
+        for key, value in overrides.items():
+            if value is None:
+                data.pop(key, None)
+            else:
+                data[key] = value
+        with pytest.raises(HubCatalogError) as ctx:
+            HubEntry.from_dict(data)
+        message = str(ctx.value)
+        assert fragment in message, f"{overrides}: {message}"
+        assert "CURATION.md" in message, f"{overrides}: {message}"
+
+
+def test_malformed_catalog_names_rule_without_stack_trace(
+    tmp_path: Path,
+) -> None:
+    """Bad catalog roots/versions/entries are typed errors, not tracebacks."""
+    bad_payloads = [
+        ("[1, 2]", "catalog root must be a JSON object"),
+        (
+            json.dumps({"version": 999, "entries": []}),
+            "unsupported version",
+        ),
+        (
+            json.dumps({"version": SCHEMA_VERSION, "entries": {}}),
+            "'entries' must be a list",
+        ),
+        ("{not json", "malformed JSON"),
+    ]
+    for raw, fragment in bad_payloads:
+        path = tmp_path / "models.json"
+        path.write_text(raw, encoding="utf-8")
+        with pytest.raises(HubCatalogError) as ctx:
+            load_catalog(path)
+        message = str(ctx.value)
+        assert fragment in message, f"{raw}: {message}"
+        assert "CURATION.md" in message, f"{raw}: {message}"
+    payload = {
+        "version": SCHEMA_VERSION,
+        "entries": [_valid_entry(id="bad id!")],
+    }
+    path = tmp_path / "models.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    _found, problems = load_catalog(path)
+    assert len(problems) == 1
+    assert "CURATION.md" in problems[0]
+
+
+def test_valid_entry_passes_without_rule_citation() -> None:
+    """Happy path: a schema-valid entry (all sources) loads with no issue."""
+    assert HubEntry.from_dict(_valid_entry()).id == "nir/example"
+    remote_url = _valid_entry(
+        id="url/example",
+        name="Example URL",
+        source="url",
+        url="https://example.test/model.bin",
+        sha256="0" * 64,
+        size_bytes=8,
+    )
+    assert HubEntry.from_dict(remote_url).url == (
+        "https://example.test/model.bin"
+    )
+    remote_hf = _valid_entry(
+        id="hf/example",
+        name="Example HF",
+        source="hf_repo",
+        hf_repo="org/repo",
+        framework="hf",
+        kind="framework_weights",
+    )
+    assert HubEntry.from_dict(remote_hf).hf_repo == "org/repo"
 
 
 def test_url_source_requires_a_url() -> None:

@@ -130,12 +130,24 @@ def _resolve(names: Sequence[str], diff: _Diff) -> Optional[_Resolution]:
 
 def _incompatible(topology: Optional[str], note: str) -> CompatibilityVerdict:
     """Return an incompatible verdict carrying a single explanatory note."""
-    return CompatibilityVerdict(INCOMPATIBLE, topology, {}, (), (note,))
+    hint = (
+        " (import funnel: inspect describes the artifact, compat gates it "
+        "against a shipped topology preset per CURATION.md 'Adding a "
+        "bundled entry'; re-render the artifact from the preset or pick "
+        "the preset it was built from)"
+    )
+    return CompatibilityVerdict(INCOMPATIBLE, topology, {}, (), (note + hint,))
 
 
 def _closest(name: str, mismatch: List[Record]) -> CompatibilityVerdict:
     """Return an incompatible verdict naming the closest preset's diff."""
     note = f"closest preset {name!r} differs in {len(mismatch)} place(s)"
+    note += (
+        " (import funnel: inspect describes the artifact, compat gates it "
+        "against a shipped topology preset per CURATION.md 'Adding a "
+        "bundled entry'; re-render the artifact from the preset or pick "
+        "the preset it was built from)"
+    )
     return CompatibilityVerdict(
         INCOMPATIBLE, name, {}, tuple(mismatch), (note,)
     )

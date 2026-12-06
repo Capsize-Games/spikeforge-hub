@@ -31,11 +31,26 @@ def _read(path: Path) -> Mapping[str, object]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except OSError as exc:
-        raise HubCatalogError(str(path), f"cannot read: {exc}") from exc
+        raise HubCatalogError(
+            str(path),
+            f"cannot read: {exc} (CURATION.md: the bundled catalog "
+            f"{CATALOG_PATH.name} must stay a readable JSON file; "
+            "restore the file or point the loader at a readable path)",
+        ) from exc
     except json.JSONDecodeError as exc:
-        raise HubCatalogError(str(path), f"malformed JSON: {exc}") from exc
+        raise HubCatalogError(
+            str(path),
+            f"malformed JSON: {exc} (CURATION.md: the catalog is a JSON "
+            "object with 'version' and 'entries'; fix the JSON syntax "
+            "so it parses)",
+        ) from exc
     if not isinstance(payload, Mapping):
-        raise HubCatalogError(str(path), "catalog root must be a JSON object")
+        raise HubCatalogError(
+            str(path),
+            "catalog root must be a JSON object (CURATION.md: the catalog "
+            "is a JSON object with 'version' and 'entries'; wrap the "
+            "entry list in an object instead of a bare array)",
+        )
     return payload
 
 
@@ -44,10 +59,21 @@ def load_catalog(path: Path) -> Tuple[List[HubEntry], List[str]]:
     payload = _read(path)
     if payload.get("version") != SCHEMA_VERSION:
         version = payload.get("version")
-        raise HubCatalogError(str(path), f"unsupported version {version!r}")
+        raise HubCatalogError(
+            str(path),
+            f"unsupported version {version!r} (CURATION.md: entries are "
+            f"validated against the schema in 'models.json'; set "
+            f"'version' to {SCHEMA_VERSION} and re-check the entry "
+            "fields)",
+        )
     raw = payload.get("entries")
     if not isinstance(raw, list):
-        raise HubCatalogError(str(path), "'entries' must be a list")
+        raise HubCatalogError(
+            str(path),
+            "'entries' must be a list (CURATION.md: the catalog is a "
+            "JSON object with 'version' and an 'entries' list of entry "
+            "objects; make 'entries' a list)",
+        )
     entries: List[HubEntry] = []
     issues: List[str] = []
     for index, item in enumerate(raw):
@@ -63,7 +89,13 @@ def _collect(
 ) -> None:
     """Validate one raw item, recording an issue instead of dropping it."""
     if not isinstance(item, Mapping):
-        issues.append(f"entry #{index}: not a JSON object")
+        issues.append(
+            f"entry #{index}: not a JSON object (CURATION.md 'Adding a "
+            "bundled entry'/'Adding a remote entry': each catalog entry "
+            "is an object with id, name, framework, kind, source, "
+            "license and notes; replace the non-object item with such "
+            "an object)"
+        )
         return
     try:
         entries.append(HubEntry.from_dict(item))
@@ -117,7 +149,10 @@ def availability(entry: HubEntry) -> Tuple[bool, Optional[str]]:
         return (
             False,
             "unverified candidate: upstream repository and license are not "
-            "confirmed; verify the source and replace the license before use",
+            "confirmed (CURATION.md 'Unverified candidates must not be "
+            "presented as ready'); verify the source and replace the "
+            "'unverified-candidate' license with the concrete SPDX id "
+            "before use",
         )
     if entry.source == "hf_repo" and not probe.available():
         return False, "requires the `hub` extra (huggingface_hub)"
