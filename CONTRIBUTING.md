@@ -10,7 +10,7 @@ funnel that turns a hub entry into a loaded `spikeforge` model.
 - The canonical publisher is the
   [`Capsize-Games/spikeforge`](https://github.com/Capsize-Games/spikeforge)
   monorepo: PyPI `spikeforge-hub` builds from `packages/spikeforge-hub`
-  there. This repository is a source mirror — it has no release workflow
+  there. This repository is a source mirror: it has no release workflow
   and publishes nothing itself. See [`docs/RELEASE.md`](docs/RELEASE.md).
 - Keep hub-to-core dependency direction: the hub may depend on `spikeforge`
   core, core never depends on the hub.
@@ -36,13 +36,14 @@ pytest
 ```
 
 `tests/test_release_policy.py` guards the core pin, the Python floor, and
-the CI matrix — if you touch `pyproject.toml` or `ci.yml`, it will tell you.
+the CI matrix. If you touch `pyproject.toml` or `.github/workflows/ci.yml`,
+it will tell you.
 
 ## Submitting a catalog entry (the main contributor path)
 
 The catalog (`spikeforge_hub/models.json`) is a **curated allow-list**, not
 a directory of everything that exists. The binding policy is
-[`spikeforge_hub/CURATION.md`](spikeforge_hub/CURATION.md) — read it first.
+[`spikeforge_hub/CURATION.md`](spikeforge_hub/CURATION.md); read it first.
 
 Short version:
 
@@ -50,10 +51,10 @@ Short version:
    `"source": "bundled"`, the concrete SPDX id of your artifact, the shipped
    `"topology"` preset, `"input_shape"`, and provenance in `"notes"`.
 2. **Remote entry** (`"source": "url"` or `"hf_repo"`): you must verify the
-   source first — name the exact, resolvable locator and state the upstream
-   license you actually read. Invented repository ids and free-text licenses
-   (`"unknown"`, `"TBD"`, `"see upstream"`) are rejected.
-3. Run `pytest` — catalog validation failures surface through
+   source first. Name the exact, resolvable locator and state the upstream
+   license you actually read. Invented repository ids and placeholder or
+   free-text licenses (such as `"see upstream"` or `"unknown"`) are rejected.
+3. Run `pytest`. Catalog validation failures surface through
    `catalog.issues()` and drop the entry instead of accepting it.
 
 Open a pull request with the entry and its verification notes; the
@@ -61,10 +62,10 @@ Open a pull request with the entry and its verification notes; the
 
 ## Filing issues
 
-Use the issue templates: bug report, feature request, or catalog entry
-proposal. One problem per issue, with reproduction steps or the candidate
-locator/license spelled out.
+Use the [issue templates](.github/ISSUE_TEMPLATE/): bug report, feature
+request, or catalog entry proposal. One problem per issue, with reproduction
+steps or the candidate locator/license spelled out.
 
 ## Security
 
-Do not file public issues for vulnerabilities — see [SECURITY.md](SECURITY.md).
+Do not file public issues for vulnerabilities; see [SECURITY.md](SECURITY.md).

@@ -7,8 +7,8 @@ invented repository id or an unnamed license is a fabrication and must never be
 committed here.
 
 The record schema is enforced by
-[`spikeforge_hub/entry.py`](entry.py:1) and validated on load by
-[`spikeforge_hub/catalog.py`](catalog.py:1); anything that fails validation is reported
+[`spikeforge_hub/entry.py`](entry.py) and validated on load by
+[`spikeforge_hub/catalog.py`](catalog.py); anything that fails validation is reported
 through `catalog.issues()` and dropped from `entries()` rather than silently
 accepted.
 
@@ -30,19 +30,20 @@ from a shipped topology preset). To add one:
 A remote entry (`"source": "url"` or `"source": "hf_repo"`) points at bytes
 somewhere else. To add one **you must verify the source first**:
 
-1. **Name a real repository or reference.** Use the exact, resolvable locator —
+1. **Name a real repository or reference.** Use the exact, resolvable locator:
    the full `url`, or the real `org/repo` id for `hf_repo`. Do not invent a
    namespace or a "seed" repository id. If you cannot point at a real upstream,
    there is no entry to add.
 2. **State a verified license.** Read the upstream license and put its concrete
    SPDX-style id in `"license"` (for example `"Apache-2.0"`,
    `"BSD-3-Clause"`, `"MIT"`). A compound term such as `"MIT OR Apache-2.0"` is
-   accepted. Free-text escapes — `"see upstream"`, `"unknown"`, `"TBD"` — are
-   rejected by validation.
+   accepted. Free-text and placeholder licenses (such as `"see upstream"` or
+   `"unknown"`) are not accepted; multi-word free-text escapes are rejected by
+   schema validation.
 3. **Publish a checksum where one is available.** Prefer `"sha256"` (and
    `"size_bytes"` when known) so a download can verify as `verified`. When the
-   source publishes no checksum, it is honest to omit it — the download then
-   reports as `unverified`, never as verified.
+   source publishes no checksum, omit it. The download then reports as
+   `unverified`, never as verified.
 
 ## Unverified candidates must not be presented as ready
 
@@ -53,7 +54,7 @@ the explicit marker:
 "license": "unverified-candidate"
 ```
 
-That marker disables the entry: [`catalog.availability()`](catalog.py:106)
+That marker disables the entry: [`catalog.availability()`](catalog.py#L138)
 reports it `available: false` with the named reason *"unverified candidate:
 upstream repository and license are not confirmed …"*, and it must never be
 described as ready to use. Candidates are a record of work to do, not a
@@ -68,12 +69,12 @@ in `catalog.issues()` instead of in `entries()`.
 ## Why the shipped catalog is small
 
 The catalog ships only artifacts the project can stand behind. The Hugging Face
-ingestion capability stays fully available — [`probe.py`](probe.py:1),
-[`hf_api.py`](hf_api.py:1), [`download_cli.py`](download_cli.py:1), and the
-`hub` extra let a user download any **vetted** repository they choose to add.
-The catalog itself is not the downloader; it is the list of things already
+ingestion capability stays available: [`probe.py`](probe.py),
+[`hf_api.py`](hf_api.py), [`download_cli.py`](download_cli.py), and
+`huggingface_hub` let a user download any **vetted** repository they choose to
+add. The catalog itself is not the downloader; it is the list of things already
 checked.
 
 See also the parent project's
-[`NOTICE.md`](https://github.com/capsize-games/spikeforge/blob/main/NOTICE.md)
+[`NOTICE.md`](https://github.com/Capsize-Games/spikeforge/blob/main/NOTICE.md)
 for the metadata-only weights policy.

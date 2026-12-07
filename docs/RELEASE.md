@@ -1,4 +1,4 @@
-# Release and ownership policy — spikeforge-hub
+# Release and ownership policy: spikeforge-hub
 
 ## Ownership
 
@@ -31,7 +31,7 @@ is not exactly `spikeforge~=<matrix core version>`, so this mirror's
 | --- | --- |
 | Python | `3.11`, `3.12`, `3.13` (`requires-python >=3.11`, matching core) |
 | `torch` | `>=2.5` (CPU wheels in CI via `TORCH_INDEX_URL`) |
-| `torchvision` | `>=0.20` (installed from the same CPU index; avoids ABI mismatch) |
+| `torchvision` | `>=0.20` (required by `spikeforge` core; installed from the same CPU index in CI to avoid ABI mismatch) |
 | `huggingface_hub` | `>=0.20` (isolated in `spikeforge_hub.probe`; offline catalog works without it) |
 | `nir` / `nirtorch` | `>=1.0` each, via the `nir` extra (tests use `pytest.importorskip("nir")`) |
 | `norse` / `lava` | Not hub dependencies; they live on `spikeforge-targets` extras |
